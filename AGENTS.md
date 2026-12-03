@@ -18,11 +18,12 @@
 
 - 源码目录：`core/envx/`、`core/version/`、`http/htmx/`、`security/{auth,authz}/`、`runtime/**`、`messaging/**`、`tooling/**`、`web/**`、`repotest/**`
 - 测试与文档：`*_test.go`、`testdata/**`、`docs/**`（除需求基线）
+- 文档体系：`docs/` 顶层目录名保持不变，其下按 CMMI 过程域分目录，目录与 Markdown 文件一律使用中文命名；总索引为 `docs/文档总览.md`。
 - 组件仓库：`D:\developer\go_code\ydx`（独立 Git 仓库）；组件修改必须在该仓库完成测试、打标签并推送，再回 yd 升级版本号。
 
 **禁止修改**
 
-- `docs/需求设计说明书.md` —— 需求基线，只读。
+- `docs/需求管理/需求设计说明书.md` —— 需求基线，只读。
 - `LICENSE` 的授权条款正文（仅允许更新末尾版权行）。
 - 任何已锁定校验和的 `web/static/js/vendored/**` 内容——升级必须走 `yd assets update` 重新锁定，禁止手改。
 
@@ -47,7 +48,7 @@
         CGO_ENABLED=1 CC=clang go test -race ./...
      这只说明**没指定 CC**，**不说明本机不能跑 -race**。
      本项目已有两次「代理误判 -race 不可用而跳过」的记录，其中一次让 ws 包的数据竞争长期存活
-     （见 docs/verification.md §1.2）。**竞态检测不是可选项**；确实无 C 工具链时，
+     （见 docs/测试与验收/验收记录.md §1.2）。**竞态检测不是可选项**；确实无 C 工具链时，
      必须在报告里写明「因缺少 C 工具链未跑 -race」，不得静默略过。
 4. GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ./...   # 交叉编译护栏
 5. go run ./cmd/yd assets verify --offline                 # 资产完整性
@@ -130,12 +131,12 @@
       （否则侧栏高亮与语言停在旧状态），并同步 `<html lang>`；主题支持 light/dark/system 三态并持久化。
 - [ ] **离线图标**：所有图标只经 `{{template "partials/icon" "lucide-…"}}` 引用；
       `yd icons sync` 按模板生成按需 sprite，`yd icons check` 进 CI；禁止内联 SVG、Iconify 运行时与 CDN；
-      `minify` 阶段同时产出 `*.min.svg`，生产模板经 `asset` 助手解析。详见 `docs/icon-usage.md`。
+      `minify` 阶段同时产出 `*.min.svg`，生产模板经 `asset` 助手解析。详见 `docs/开发规范/图标资源规范.md`。
 - [ ] **中间件运行时指标**：所有中间件经 `application.UseObserved(descriptor, mw)` 装配
       （不得只调 `Use`），名称/i18n 键/作用域集中登记在 `internal/middleware/observability.go`；
       状态为 `registered → active → stopped`，关闭后计数保留且不得翻回 active；请求指标只走原子操作，
       panic 只由最内层观察者计数并重抛；管理概览只经一条 WebSocket `/mgr/ws/metrics` 每 5 秒接收系统资源与
-      中间件两块片段，不得再写 HTTP 轮询或重同步。详见 `docs/middleware-metrics.md`。
+      中间件两块片段，不得再写 HTTP 轮询或重同步。详见 `docs/使用指南/中间件运行时指标.md`。
 - [ ] **Tailwind v4 分层**：所有项目样式必须建立在 Tailwind v4 之上——`app.css` 的
       `@import "tailwindcss"` 之后按 `yd-main.css → user.css` 导入；框架语义令牌在 `yd-main.css` 的
       `@theme`，项目覆盖在 `user.css`（已有令牌用 `:root`，不要同名 `@theme`）；可复用工具类用
@@ -244,7 +245,7 @@
   且每个表格行操作都必须采用同一结构与同一组间距。不得出现并排文字按钮、裸 `<ul>` 菜单或各项
   使用不同触发器样式。
 - **组件规则**：组件参数、`LabelHidden`/`LeadingIcon` 等修饰键、`yd-menu__item--with-icon` 等
-  修饰类只在组件文档与 `docs/frontend-ui.md`/`docs/frontend-components.md` 中定义；业务模板不得
+  修饰类只在组件文档与 `docs/开发规范/前端界面开发指南.md`/`docs/开发规范/前端组件库指南.md` 中定义；业务模板不得
   复制组件内部 DOM 结构。
 - **守卫**：`go test ./tooling/scaffold/... -run TestGeneratedTemplatesUseComponentFormControls` 与
   `/ui-kit` 组件覆盖测试必须通过；新增组件必须同批补组件示例、测试、文档与压缩资产。
@@ -272,7 +273,7 @@
 - **同步语义**：`yd sync` 缺失时创建用户资源、存在时输出 `keep | 保留`，摘要报告 `N user-owned kept`；
   主资源覆盖前备份。`yd sync --dry-run` 必须能预览；不得删除、覆盖或重命名用户资源。
 - **新增用户层文件**：必须同批更新 `tooling/scaffold/layers.go`、`yd sync` 守卫、`requiredFiles`、
-  `docs/frontend-ui.md` 与生成项目的 `CLAUDE.md` / `AGENTS.md`，并补测试；否则视为未完成。
+  `docs/开发规范/前端界面开发指南.md` 与生成项目的 `CLAUDE.md` / `AGENTS.md`，并补测试；否则视为未完成。
 - **守卫**：`TestGeneratedProjectSplitsMainAndUserAssets`、`TestUserOwnedAssetPaths`、
   `TestSyncKeepsUserOwnedAssets`、`TestGeneratedLayeredStylesCompile` 必须通过。
 
@@ -304,7 +305,7 @@
 ## 23. 站内消息中心（强制）
 
 消息中心由框架域包 `messaging` + `messaging/gormstore` 与脚手架接线组成，使用说明见
-`docs/message-center.md`。以下约束不可绕过：
+`docs/使用指南/站内消息中心.md`。以下约束不可绕过：
 
 - **租户硬边界**：12 张 `yd_msg_*` 表全部以 `tenant_id` 为第一条件；跨租户与不存在一律 `messaging.ErrNotFound`，
   不得返回任何数据，也不得用 403 暴露资源是否存在。
@@ -330,7 +331,7 @@
   菜单提供「未读消息」与「我的资料」两项；消息页以外的导航不得建立第二条消息连接。
   实时刷新只重取 `/messages/:id/history`，不得重建撰写区或清掉草稿。
 - **检索**：`search_text` 便携式分词 `LIKE`（`!` 转义）；替换为外部 FTS 时只改 Store 实现，不改领域规则与页面。
-- **文档**：`docs/message-center.md` 是能力、配置、API、WebSocket 协议与多节点部署的唯一入口。
+- **文档**：`docs/使用指南/站内消息中心.md` 是能力、配置、API、WebSocket 协议与多节点部署的唯一入口。
 
 ## 24. 门户与后台隔离（强制）
 
@@ -364,7 +365,7 @@
 
 ## 26. 二级缓存 cache（强制）
 
-- `ydx/cache` 是唯一通用二级缓存；使用说明见 `docs/cache.md`。一个进程只建一个 `Manager`，按命名空间
+- `ydx/cache` 是唯一通用二级缓存；使用说明见 `docs/使用指南/二级缓存.md`。一个进程只建一个 `Manager`，按命名空间
   开 `Raw`/`Cache[T]`；同 Manager 内命名空间唯一，不得含 `:` 或控制字符。
 - 写路径固定「L2 → L1 → 事件」；读透回填必须 CAS（`Remote.StoreIf` + 未命中版本）；L1 TTL 上限为 `lease`，
   订阅重连清空 L1 并派发 `OpResync`；严格读用 `GetFresh`/`ViewFresh` 绕过 L1。`FailOpen` 默认 true；L2 写失败必须返回错误。
@@ -394,16 +395,16 @@
       三类长连接分别用 `websocket.ConnSet` / `sse.WriterSet` / `webtransport.SessionSet` 登记并在退出时先关闭。
       浏览器 WebSocket 只有 HTTP/1.1 与 HTTP/2（Safari 回退 H1），HTTP/3 双向用 WebTransport；
       客户端按 `web/static/js/yd-realtime.js` 的阶梯降级，不得再写第二套重连逻辑。
-      说明见 `docs/realtime-transports.md`。
+      说明见 `docs/使用指南/实时传输.md`。
 - [ ] **Redis / Pub/Sub / asynq 分区**：实时扇出用 Pub/Sub；共享状态、去重、在线、游标、计数、
       锁、限流用直接 Redis 命令（键必须带 TTL 且可重建，多键原子用 Lua）；失败补发、离线通知、
-      重活、延迟/一次性任务用 asynq，固定周期调度用 cron（见 `docs/cron.md`）。禁止把 asynq 当广播总线
+      重活、延迟/一次性任务用 asynq，固定周期调度用 cron（见 `docs/使用指南/定时任务调度.md`）。禁止把 asynq 当广播总线
       （一个任务只被一个消费者处理），禁止把 Pub/Sub 当可靠队列（断线即丢）；失败广播经
       `realtime.Options.Retry` + `Hub.PublishRemote` 补发且不得重复本地扇出；事件在数据库事务提交后发布，
-      严格不丢时由业务加 outbox。说明见 `docs/redis-asynq.md`。
+      严格不丢时由业务加 outbox。说明见 `docs/使用指南/缓存数据库与异步队列.md`。
 - [ ] **节点身份**：一律经 `ydx/nodeid`；优先级 `node.id` > `node.id_file` > 平台种子，文件创建后
       即为权威，运行期不得重新推导。生产多副本必须显式 `node.id` 或每实例独立 `id_file`；容器默认
       禁止宿主种子，`id_file` 必须位于每实例独立持久卷，否则开启 `node.require_persistent` 让启动
       失败。可能克隆时配置 `nodeid.Claimer` 并续期租约。节点 ID 只用于消息 id、Redis 键与指标标签，
       **不是凭据**；只允许 `[A-Za-z0-9._-]`、≤64 字节，文件 `0600`、目录 `0700`、原子创建，
-      `salt` 不得写日志。说明见 `docs/node-identity.md`。
+      `salt` 不得写日志。说明见 `docs/使用指南/节点身份.md`。

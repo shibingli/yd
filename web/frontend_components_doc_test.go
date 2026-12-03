@@ -27,7 +27,7 @@ var (
 // TestDocumentedComponentsExist fails when the catalogue names a template that is not defined. | 当目录提到
 // 一个未定义的模板时，TestDocumentedComponentsExist 失败。
 func TestDocumentedComponentsExist(t *testing.T) {
-	doc, err := os.ReadFile(filepath.Join("..", "docs", "frontend-components.md"))
+	doc, err := os.ReadFile(filepath.Join("..", "docs", "开发规范", "前端组件库指南.md"))
 	if err != nil {
 		t.Fatalf("reading the component catalogue failed: %[1]v | 读取组件目录失败：%[1]v", err)
 	}

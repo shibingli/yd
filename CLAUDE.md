@@ -10,8 +10,9 @@
 | 归属团队 | YunDev（https://yun-dev.cn 、 https://yun-dev.net） |
 | 源码仓库 | https://github.com/shibingli/yd |
 | 开源协议 | Apache-2.0（见 `LICENSE`，二次开发与商业衍生完全合规） |
-| 需求基线 | `docs/需求设计说明书.md`（**只读**，任何代理不得修改） |
-| 实施计划 | `docs/superpowers/plans/`（本地工作笔记，**不入库**） |
+| 需求基线 | `docs/需求管理/需求设计说明书.md`（**只读**，任何代理不得修改） |
+| 实施计划 | `docs/过程记录/实施计划/`（本地工作笔记，**不入库**） |
+| 文档体系 | `docs/文档总览.md`（按 CMMI 过程域组织；`docs/` 顶层名不变，其下目录与文件全中文命名） |
 
 ## 2. 技术栈核心版本
 
@@ -56,11 +57,11 @@
 - **流程引擎**：`workflow` 是可独立使用的 BPMN 2.0 子集引擎；持久化在 `workflow/gormstore`
   （覆盖 ydx/gorm 支持的 MySQL / PostgreSQL / SQLite / DM8），通知在 `workflow/notify`，
   多供应商 AI 决策在 `workflow/ai`。yd 侧只保留页面、JSON API、权限守卫与装配接线，
-  使用说明见 `docs/workflow.md`。
+  使用说明见 `docs/使用指南/流程引擎.md`。
 - **定时任务**：`cron` 是单机/多机全生命周期调度模块。生成项目只创建一个进程级共享调度器，
   流程扫描经 `workflow.WithCronScheduler` 挂载其上，业务经 `Controller.CronScheduler()` 注册任务；
   多实例的分布式锁键为 `<cron.namespace>:lock:<任务>:<触发时刻>`，命名空间规则见第 33 节与
-  `docs/cron.md`。
+  `docs/使用指南/定时任务调度.md`。
 - **OpenAPI 分层**：`openapi` 核心不依赖任何路由器，只接受 `openapi.Route` 并提供标准
   `net/http` 处理器；`ydx/router` 项目经 `openapi/ydrouter` 的 `FromRouter` / `Handler` 接入。
 - **包标识符已同步改名**：`errs`、`json`、`base64`、`log`、`buffpool`、`gorm`、`cache`、
@@ -83,7 +84,7 @@
 忽略大小写与首尾空白，统一经 `core/envx.Normalize` 归一化。未知取值在框架热重载与资产覆盖上仍按开发处理，
 种子写入与主密钥校验仍只认显式 development。
 
-> 注：`docs/需求设计说明书.md` 原文写的是 `YUNGO_` 前缀，团队已决定统一改为 `YD_`；
+> 注：`docs/需求管理/需求设计说明书.md` 原文写的是 `YUNGO_` 前缀，团队已决定统一改为 `YD_`；
 > 需求基线文档保持只读不改，本变更以本文件、`AGENTS.md` 与实施计划为准。
 
 ## 4. 代码风格指引
@@ -225,7 +226,7 @@
 ## 5. AI 助手行为约束
 
 - 修改任何代码后必须运行 `go build ./... && go vet ./... && go test ./... -race`。
-- 不得修改 `docs/需求设计说明书.md`；需求变更须新增文档说明差异。
+- 不得修改 `docs/需求管理/需求设计说明书.md`；需求变更须新增文档说明差异。
 - 不得在源码中硬编码任何密钥、口令、Token；开发密钥只能走环境变量或本地忽略文件。
 - **敏感文件权限必须跨平台收紧**：Unix 用 `0600/0700`；Windows 的 `chmod` 只切换只读位，
   必须经 `core/fssecure.Restrict` 施加「当前用户/System/Administrators」显式 ACL。
@@ -536,7 +537,7 @@ yd icons check       # 校验图标 sprite 是否漂移（CI 可用）
 - **达梦（DM8）**：驱动名 `dm`（别名 `dameng`），方言由 `github.com/godoes/gorm-dameng` 提供；
   `PresetDSN` 只补 `timeZone=0`（相对 UTC 的分钟偏移）。DM 没有按连接切换的数据库（schema 只是
   命名空间），空值严格性与字符集随实例/库创建固定，因此不参与自动建库，也没有字符集预置键。
-- 四种方言的配置、能力矩阵与跨方言表达式用法见 `docs/gorm-dialects.md`（使用说明的唯一入口）。
+- 四种方言的配置、能力矩阵与跨方言表达式用法见 `docs/使用指南/数据库方言.md`（使用说明的唯一入口）。
 - **预置表只有一份**：脚手架经 `gorm.PresetDSN` 生成示例 DSN，**不得**抄一份参数表到 `scaffold`。
 
 ### 16.1 SQLite：两个参数一存一亡
@@ -935,7 +936,7 @@ yd sync                        # 生成项目：模板 + Go 模块 + 前端资�
 - **SVG 压缩**：sprite 与其他 `.svg` 一样进入 `minify` 阶段，生产模板解析 `.min.svg`；
   `yd assets minify --check` 同时校验 JS 与 SVG。不要手工编辑生成文件
   （`icons.svg` 文件头带生成标记）。
-- **使用文档**：`docs/icon-usage.md` 是新增/更新图标、命令、许可与故障排查的唯一入口。
+- **使用文档**：`docs/开发规范/图标资源规范.md` 是新增/更新图标、命令、许可与故障排查的唯一入口。
 
 ### 22.8 系统资源与中间件运行时指标（强制）
 
@@ -962,7 +963,7 @@ yd sync                        # 生成项目：模板 + Go 模块 + 前端资�
   **不得**再为指标另写轮询或 HTTP 重同步。推送端点只写不回显，入站内容一律忽略。
 - **i18n**：所有表头、状态、作用域与内建中间件名称都来自 `metrics.middleware.*` 键，
   `zh-CN` 与 `en` 两份目录必须同时存在；缺失或陈旧键由 `TestGeneratedI18nCatalogueCoversEveryTrKey` 拦截。
-- **使用文档**：`docs/middleware-metrics.md` 是接口、自定义指标、生命周期与检查清单的唯一入口。
+- **使用文档**：`docs/使用指南/中间件运行时指标.md` 是接口、自定义指标、生命周期与检查清单的唯一入口。
 - **禁止事项**：不得为每个请求创建 `Entry`/直方图，不得在请求路径取注册表写锁，不得用 `Use` 装配后再
   另补一套统计，不得在关闭后重新置为 `active`。
 
@@ -993,14 +994,14 @@ yd sync                        # 生成项目：模板 + Go 模块 + 前端资�
   `N user-owned kept`；`yd sync --dry-run` 必须能预览。旧项目第一次同步时主文件先备份，用户需把
   备份中的定制迁入用户资源；`yd sync` 不得删除、覆盖或重命名用户资源。
 - **新增用户层文件**：必须同时更新 `tooling/scaffold/layers.go`、`yd sync` 守卫、`requiredFiles`、
-  `docs/frontend-ui.md` 与生成项目的 `CLAUDE.md` / `AGENTS.md`，并补充测试；否则视为未完成。
+  `docs/开发规范/前端界面开发指南.md` 与生成项目的 `CLAUDE.md` / `AGENTS.md`，并补充测试；否则视为未完成。
 - **守卫**：`TestGeneratedProjectSplitsMainAndUserAssets`、`TestUserOwnedAssetPaths`、
   `TestSyncKeepsUserOwnedAssets`、`TestGeneratedLayeredStylesCompile` 必须通过。
 
 ## 23. 站内消息中心（强制）
 
 消息中心由框架域包 `messaging` + `messaging/gormstore` 与脚手架接线组成，使用说明见
-`docs/message-center.md`。以下约束不可绕过：
+`docs/使用指南/站内消息中心.md`。以下约束不可绕过：
 
 - **租户硬边界**：11 张 `yd_msg_*` 表全部以 `tenant_id` 为第一条件；跨租户与不存在一律 `messaging.ErrNotFound`，
   不得返回任何数据，也不得用 403 暴露资源是否存在。
@@ -1032,7 +1033,7 @@ yd sync                        # 生成项目：模板 + Go 模块 + 前端资�
   点击附件一律在当前页的共享 `<dialog id="yd-attachment-preview">` 中预览（图片内联，其它类型显示文件信息
   与下载入口），不得用 `target="_blank"` 打开新页面。
 - **检索**：`search_text` 便携式分词 `LIKE`（`!` 转义）；替换为外部 FTS 时只改 Store 实现，不改领域规则与页面。
-- **文档**：`docs/message-center.md` 是能力、配置、API、WebSocket 协议与多节点部署的唯一入口。
+- **文档**：`docs/使用指南/站内消息中心.md` 是能力、配置、API、WebSocket 协议与多节点部署的唯一入口。
 
 ## 24. 门户与后台隔离（强制）
 
@@ -1107,7 +1108,7 @@ yd sync                        # 生成项目：模板 + Go 模块 + 前端资�
 
 ## 26. 二级缓存 cache（强制）
 
-`ydx/cache` 是框架唯一的通用二级缓存组件，使用说明见 `docs/cache.md`。任何业务缓存都应经它实现，
+`ydx/cache` 是框架唯一的通用二级缓存组件，使用说明见 `docs/使用指南/二级缓存.md`。任何业务缓存都应经它实现，
 不得在 Controller/Service 里另造 local cache + Redis 的两套失效逻辑。
 
 - **包结构**：`ydx/cache`（Manager/Raw/Cache[T]/Codec/事件/Redis Remote）、`ydx/cache/local`（L1 环形缓存）、
@@ -1149,7 +1150,7 @@ yd sync                        # 生成项目：模板 + Go 模块 + 前端资�
 ## 27. 实时传输与多机广播（强制）
 
 WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
-`docs/realtime-transports.md`（唯一入口）。以下约束不可绕过：
+`docs/使用指南/实时传输.md`（唯一入口）。以下约束不可绕过：
 
 - **统一中枢**：业务不得自建广播、去重或跨节点扩散逻辑。单机用 `realtime.NewHub`（无
   Backend，进程内扇出）；多机用 `hub.Use(realtime.NewRedisBackend(client, opts))`。
@@ -1171,7 +1172,7 @@ WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
   WebTransport（Baseline 2026）；SSE 在所有 HTTP 版本可用。客户端按
   「WebTransport → WebSocket → SSE」阶梯降级（`web/static/js/yd-realtime.js`），
   不得再写第二套重连或探测逻辑。
-- **Redis / Pub/Sub / asynq 分区**（强制，详见 `docs/redis-asynq.md`）：
+- **Redis / Pub/Sub / asynq 分区**（强制，详见 `docs/使用指南/缓存数据库与异步队列.md`）：
   - **实时扇出走 Redis Pub/Sub**；**共享状态、去重、在线、游标、计数、锁、限流走直接 Redis 命令**
     （多键原子用 Lua，键必须带 TTL 且可重建）；**失败补发、离线通知、重活与延迟/一次性任务走
     asynq，固定周期调度走 cron**（见第 33 节）；
@@ -1190,7 +1191,7 @@ WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
 
 ## 28. 节点身份（强制）
 
-`ydx/nodeid` 是节点身份的唯一解析入口，使用说明见 `docs/node-identity.md`。
+`ydx/nodeid` 是节点身份的唯一解析入口，使用说明见 `docs/使用指南/节点身份.md`。
 节点身份**不是**每次启动从硬件重新计算的指纹，而是**首次签发、长期保存**的标识：
 
 - **优先级固定**：`node.id`（显式）> `node.id_file`（持久文件）> 平台种子（首次创建时写入文件）
@@ -1218,7 +1219,7 @@ WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
 
 ## 29. 运行时 GC 调度（强制）
 
-`ydx/gc` 是框架唯一的定时回收入口，使用说明见 `docs/runtime-gc.md`。
+`ydx/gc` 是框架唯一的定时回收入口，使用说明见 `docs/使用指南/运行时垃圾回收.md`。
 
 - **只决定时机，不改运行时调参**：不得用它修改 `GOGC`、`debug.SetMemoryLimit`；Go 自带 GC 照常运行。
 - **默认装配**：`app.New` 解析 `gc.*` 并构造调度器，非法配置以 `app.ErrRuntimeGC` 拒绝启动；
@@ -1249,7 +1250,7 @@ WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
 数据键选择；**禁止**为某一侧另写同名组件或外壳副本。`yd new` 将样式与组件模板逐字节复制进生成项目，
 脚本经框架合并静态树兜底；**禁止**在生成项目或业务页面里另写一套同名组件。
 图表另由 `http/chart` 在服务端生成纯 SVG，不得引入图表库。完整使用手册见
-`docs/frontend-ui.md`（分层、主题、表单契约与排查）与 `docs/frontend-components.md`（完整组件清单、
+`docs/开发规范/前端界面开发指南.md`（分层、主题、表单契约与排查）与 `docs/开发规范/前端组件库指南.md`（完整组件清单、
 逐组件参数与图表选型）。 门户的 `/ui-kit`（`portal/pages/ui_kit.html`）是组件层的活文档：新增组件必须同步加入该页，
 并由 `TestGeneratedUIKitShowsEveryComponent` 守卫。
 **组件库优先是硬规则**：写任何页面控件前先查 `web/templates/components/**` 与 `/ui-kit` 示例；
@@ -1308,7 +1309,7 @@ WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
 ## 31. 验证码（captcha，强制）
 
 生成项目内置 `github.com/shibingli/ydx/captcha`，由框架包 `security/captcha` 统一装配；
-使用说明见 `docs/captcha.md`。验证码接线**始终随项目生成**，是否要求验证完全由配置决定。
+使用说明见 `docs/使用指南/验证码.md`。验证码接线**始终随项目生成**，是否要求验证完全由配置决定。
 
 - **两个运行时开关**：`captcha.login` 与 `captcha.password_change`（`YD_CAPTCHA_LOGIN` /
   `YD_CAPTCHA_PASSWORD_CHANGE`）；两者都关闭时不建管理器、不挂 `/captcha` 路由、不加载浏览器 SDK。
@@ -1362,8 +1363,8 @@ WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
 ## 32. 通用附件（强制）
 
 `attachments` 域（`github.com/shibingli/yd/attachments`）是附件能力的唯一入口，消息中心只是第一个消费方。
-使用说明见 `docs/attachments.md`；`yd new` 会把本文与关联指南一并复制到生成项目的 `docs/` 目录并生成
-`docs/README.md` 索引。任何新功能都不得自建上传表、存储键或下载路径。
+使用说明见 `docs/使用指南/通用附件.md`；`yd new` 会把本文与关联指南一并复制到生成项目的 `docs/` 目录并生成
+`docs/文档总览.md` 索引。任何新功能都不得自建上传表、存储键或下载路径。
 
 - **领域独立**：`attachments` 不依赖 `messaging`、GORM 或 HTTP；业务通过 `(ref_type, ref_id)` 绑定，
   消息中心的 `ref_type` 为 `message`。引用表 `yd_attachment_refs` 是引用的唯一事实来源，
@@ -1399,7 +1400,7 @@ WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
 
 ## 33. 定时任务与多实例命名空间（强制）
 
-`ydx/cron` 是框架唯一的定时任务调度组件，使用说明见 `docs/cron.md`（随生成项目发布）。
+`ydx/cron` 是框架唯一的定时任务调度组件，使用说明见 `docs/使用指南/定时任务调度.md`（随生成项目发布）。
 生成项目只创建**一个进程级共享调度器**：流程引擎的扫描任务经 `workflow.WithCronScheduler` 挂载其上，
 业务任务经 `Controller.CronScheduler()` 注册；**禁止**再创建第二个定时循环或私有 ticker。
 
@@ -1424,14 +1425,14 @@ WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
 - **管理 API 默认不挂载**：需要时由业务在受保护路由组调用 `scheduler.Mount(...)`，并自行套管理权限
   守卫；cron API 不内建认证与限流，**不得**暴露在公开分组。
 - **守卫**：脚手架测试必须断言生成配置含 `cron.namespace`、cron 服务模板装配 Locker、
-  workflow 服务使用 `WithCronScheduler`；新增或调整配置键时同步更新 `docs/cron.md` 与生成项目 README。
+  workflow 服务使用 `WithCronScheduler`；新增或调整配置键时同步更新 `docs/使用指南/定时任务调度.md` 与生成项目 README。
 
 ## 34. WAF 集成（强制）
 
 `yd new` 默认随项目生成 `internal/waf` 并启用 WAF。引擎是
 `github.com/shibingli/ydx/waf v0.1.14`（ydx 自研 SecLang 解析与求值，不再内嵌 Coraza），
 规则数据来自 `github.com/corazawaf/coraza-coreruleset/crs/v4 v4.30.0`；使用说明见
-`docs/waf.md`（随生成项目发布）。以下约束不可绕过：
+`docs/使用指南/应用防火墙.md`（随生成项目发布）。以下约束不可绕过：
 
 - **默认开启、可彻底省略**：`--waf=false` 不生成 `internal/waf`、不写 `waf:` 配置段、
   不引入 `ydx/waf` 与 `crs/v4`。生成项目的 `.yd.json` 记录 `features.waf`，`yd sync`
@@ -1476,7 +1477,7 @@ WebSocket、WebTransport 与 SSE 共用 `ydx/realtime` 中枢；使用说明见
 - **依赖清理**：生成项目的 WAF 专属依赖只保留 `ydx/waf`、`crs/v4`、`libinjection-go` 与
   `wazero`；不得再出现 `corazawaf/coraza/v3`、`goccy/*`、`tidwall/gjson` 等旧传递依赖。
   `TestGeneratedWAFModuleGraphIsLean` 与关闭 WAF 的模块图断言共同守卫。
-- **文档与测试**：`docs/waf.md` 是唯一使用入口；生成项目必须带 `internal/waf/*_test.go`
+- **文档与测试**：`docs/使用指南/应用防火墙.md` 是唯一使用入口；生成项目必须带 `internal/waf/*_test.go`
   （正常请求、SQLi/XSS/LFI/RCE、方法白名单、JSON 嵌套排除、正文 413、规则画像、热切换、
   坏配置保留旧引擎）。修改任一环节必须跑生成项目的 WAF 测试与全量门禁
   `go build ./... && go vet ./... && go test ./... -race`。

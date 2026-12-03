@@ -111,10 +111,10 @@ func TestGovernanceFiles(t *testing.T) {
 		}
 	})
 
-	t.Run("docs/developer_guidelines.md 存在", func(t *testing.T) {
-		md := readRepoFile(t, root, filepath.Join("docs", "developer_guidelines.md"))
+	t.Run("docs/开发规范/前后端协同约束.md 存在", func(t *testing.T) {
+		md := readRepoFile(t, root, filepath.Join("docs", "开发规范", "前后端协同约束.md"))
 		if !strings.Contains(md, "前后端") {
-			t.Error("developer_guidelines.md 未包含前后端协同约束")
+			t.Error("前后端协同约束.md 未包含前后端协同约束")
 		}
 	})
 }

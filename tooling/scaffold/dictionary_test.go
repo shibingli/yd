@@ -164,7 +164,7 @@ func TestGeneratedDictionaryWiring(t *testing.T) {
 			},
 		},
 		{
-			file: "docs/dictionary.md",
+			file: "docs/使用指南/数据字典.md",
 			want: []string{
 				"数据字典",
 				"/api/portal/v1/dictionaries",

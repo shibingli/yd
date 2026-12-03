@@ -90,7 +90,7 @@ Go {{ .GoVersion }} + Htmx {{ .HtmxVersion }} + Tailwind CSS {{ .TailwindVersion
 并为每个租户写入一份租户级副本；门户解析 API 为 `/api/portal/v1/dictionaries`，租户 CRUD 在
 `/api/v1/dictionaries`，系统 CRUD 在 `/api/v1/system-dictionaries`。
 它需要真实数据库；`--db none` 的项目会显式报告不可用，并从后台侧栏隐藏入口。
-缓存与规则见 [`docs/dictionary.md`](docs/dictionary.md)，配置项在 `configs/config.yaml` 的 `dictionary` 段
+缓存与规则见 [`docs/使用指南/数据字典.md`](docs/使用指南/数据字典.md)，配置项在 `configs/config.yaml` 的 `dictionary` 段
 （`cache_ttl`、`cache_negative_ttl`、`system_tenant`，环境变量 `YD_DICTIONARY_*`）。
 
 The data dictionary lives at `/mgr/dictionaries`: types on the left, the selected type's items on the
@@ -101,7 +101,7 @@ members holding `dictionary:system_manage` may maintain it. The first start seed
 (`gender`, `yes_no`, `priority`, `task_status`) plus one tenant-level copy per tenant. The portal resolver
 is `/api/portal/v1/dictionaries`, tenant CRUD is `/api/v1/dictionaries`, and system CRUD is
 `/api/v1/system-dictionaries`. It needs a real database; a project generated with `--db none` reports it
-as unavailable and hides the back-office entry. See [`docs/dictionary.md`](docs/dictionary.md) for the
+as unavailable and hides the back-office entry. See [`docs/使用指南/数据字典.md`](docs/使用指南/数据字典.md) for the
 cache, rules and API; configure `dictionary.cache_ttl`, `dictionary.cache_negative_ttl` and
 `dictionary.system_tenant` under the `dictionary` section (`YD_DICTIONARY_*`).
 
@@ -109,13 +109,13 @@ cache, rules and API; configure `dictionary.cache_ttl`, `dictionary.cache_negati
 待办、已办、我发起的与审批抽屉。流程自有组在 `/mgr/workflow-groups`，可关联 yd 角色；JSON API 在
 `/api/v1/workflows/**` 与 `/api/portal/v1/workflows/**`。配置项在 `workflow` 段（`withdraw_window`、
 `default_due`、`scan_interval`、`notify.*`、`ai.*`，环境变量 `YD_WORKFLOW_*`）。它需要真实数据库；
-`--db none` 的项目会显式报告不可用并隐藏入口。详见 [`docs/workflow.md`](docs/workflow.md)。
+`--db none` 的项目会显式报告不可用并隐藏入口。详见 [`docs/使用指南/流程引擎.md`](docs/使用指南/流程引擎.md)。
 
 定时任务只创建一个进程级调度器（`internal/service/cron.go`），流程扫描任务挂载在它上面，业务也可经
 `Controller.CronScheduler()` 注册自己的任务。同一部署的所有副本必须共用同一个 `cron.namespace`；不同
 应用或环境共用同一套 Redis 时必须使用不同的值，否则 `workflow-scan` 的分布式锁会跨部署互斥，只有一个
 部署的扫描真正执行。Redis 不可用时自动退回无锁模式：每个副本都扫描，数据库条件领取保证正确性。详见
-[`docs/cron.md`](docs/cron.md)。
+[`docs/使用指南/定时任务调度.md`](docs/使用指南/定时任务调度.md)。
 
 GORM 查询缓存默认开启并按安全等级分流：`yd_auth_users` 永不缓存（即时撤销），成员/角色/权限/租户走
 `cache.gorm.sensitive_tables` 的独立命名空间与短 TTL；`/login`、`/account`、`/tenant`、`/mgr` 与
@@ -131,14 +131,14 @@ Workflow-owned groups live at `/mgr/workflow-groups` and may link one yd role. J
 `/api/v1/workflows/**` and `/api/portal/v1/workflows/**`; configure `workflow.withdraw_window`, `default_due`,
 `scan_interval`, `notify.*` and `ai.*` under the `workflow` section (`YD_WORKFLOW_*`). It needs a real database;
 a project generated with `--db none` reports the engine as unavailable and hides the entry. See
-[`docs/workflow.md`](docs/workflow.md) for the full guide.
+[`docs/使用指南/流程引擎.md`](docs/使用指南/流程引擎.md) for the full guide.
 
 A single process-wide cron scheduler (`internal/service/cron.go`) hosts the workflow scan and any business jobs
 registered through `Controller.CronScheduler()`. Every replica of one deployment must share `cron.namespace`;
 applications or environments sharing one Redis must use different values, otherwise the `workflow-scan` lock
 becomes mutually exclusive across deployments and only one of them actually scans. When Redis is unavailable the
 scheduler runs without a Locker: every replica scans and the database's conditional claims keep the work correct.
-See [`docs/cron.md`](docs/cron.md).
+See [`docs/使用指南/定时任务调度.md`](docs/使用指南/定时任务调度.md).
 
 The generated project ships a tenant-scoped message centre: the friend lifecycle, direct and group chats, administrator
 announcements with audit-preserving revocation and time-window pinning, mixed full-text search, message types, groups and
@@ -169,7 +169,7 @@ volume in containers, otherwise a recreated container gets a new identity.
 ├── data/               # 本地数据目录（SQLite 库文件默认落点，含 .gitkeep 占位）
 ├── {{ .AssetRoot }}/            # 前端资产（templates / static / i18n / assets.lock.json）
 ├── build/              # 构建产物与打包说明
-└── docs/               # 协同约束与文档
+└── docs/               # 文档总览、开发规范与能力指南
 ```
 
 ## 快速开始
@@ -376,7 +376,7 @@ assembly point.
 - 默认排除：`/healthz`、`/static`、`/openapi/assets`、`/events`、`/ws`、`/mgr/ws`
   与附件上传下载路径；`body_markdown`、`json.design` 等富文本/结构化字段免于攻击规则。
   JSON 叶子在 `ARGS`/`JSON` 中不带 `json.` 前缀，`json.*` 排除会按扁平化路径生成正则。
-- 完整说明见 `docs/waf.md`。
+- 完整说明见 `docs/使用指南/应用防火墙.md`。
 {{- end }}
 
 ## 进程级单例
@@ -430,7 +430,7 @@ assembly point.
 ## 定时任务与多实例
 
 `cron` 段控制进程级调度器；同一部署的所有副本必须共用同一个 `cron.namespace`，不同应用或环境共用同一套
-Redis 时必须使用不同的值。详见 [`docs/cron.md`](docs/cron.md)。
+Redis 时必须使用不同的值。详见 [`docs/使用指南/定时任务调度.md`](docs/使用指南/定时任务调度.md)。
 
 | 键 | 环境变量 | 说明 |
 |---|---|---|
@@ -668,10 +668,10 @@ yd tools install tailwindcss
 - **主题**：右上角按钮在浅色 / 深色 / 跟随系统之间循环，结果记在 `localStorage` 并由 `<html data-theme>` 承载，
   样式只引用语义变量，因此深色模式不需要第二套样式表。
 - **语言切换**：切换语言只换入 `#yd-shell`，不刷新整页；选择同时写入 `yd_lang` cookie，后续表单提交沿用同一语言。
-- **接口文档**：`/api/v1/openapi.json` 与自包含的 `/mgr/docs`；新增端点后按 `docs/developer_guidelines.md` §9.2 补注解即可被收录。
+- **接口文档**：`/api/v1/openapi.json` 与自包含的 `/mgr/docs`；新增端点后按 `docs/开发规范/前后端协同约束.md` §9.2 补注解即可被收录。
 
 ## 团队约定
 
 - 注释与日志文案逐行中英同步（`English | 中文`）；错误用 `errs` 声明哨兵；日志走 `ydlog`；JSON/Base64 走 `json`/`base64`。
 - 提交信息使用中文 Conventional Commits，署名固定 `Co-Authored-By: Eric Shi <shibingli@sina.com>`。
-- 详见 `CLAUDE.md`、`AGENTS.md` 与 `docs/developer_guidelines.md`；全部框架指南（含附件、消息中心、缓存、实时传输与多节点部署）见 `docs/README.md`。
+- 详见 `CLAUDE.md`、`AGENTS.md` 与 `docs/开发规范/前后端协同约束.md`；全部框架指南（含附件、消息中心、缓存、实时传输与多节点部署）见 `docs/文档总览.md`。

@@ -1,10 +1,10 @@
 // Package router 把控制器挂载到路由表，并集中登记本项目的可选特性。
 // Package router mounts controllers onto the mux and keeps the project's optional features in one place.
 //
-// 本包同时是鉴权链路的装配处与 OpenAPI 文档的装配处：注解写在处理器上（见 docs/developer_guidelines.md §9.2），
+// 本包同时是鉴权链路的装配处与 OpenAPI 文档的装配处：注解写在处理器上（见 docs/开发规范/前后端协同约束.md §9.2），
 // 文档在启动时由路由树与注解合并生成，因此新增端点后无需再手工维护任何清单。
 // This package assembles both the authentication chain and the OpenAPI document: annotations live on the handlers (see
-// docs/developer_guidelines.md §9.2) and the document is merged from the route tree and those annotations at startup, so
+// docs/开发规范/前后端协同约束.md §9.2) and the document is merged from the route tree and those annotations at startup, so
 // no hand-maintained list has to follow a new endpoint.
 package router
 

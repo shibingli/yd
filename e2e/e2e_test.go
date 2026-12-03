@@ -108,7 +108,7 @@ func TestScaffoldBuildRun(t *testing.T) {
 			"configs/config.yaml",
 			"data/.gitkeep",
 			"cmd/app/main.go",
-			"docs/developer_guidelines.md",
+			"docs/开发规范/前后端协同约束.md",
 			"web/assets.lock.json",
 		}
 		for _, rel := range required {

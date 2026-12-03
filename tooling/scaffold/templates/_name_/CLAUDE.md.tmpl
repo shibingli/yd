@@ -183,16 +183,16 @@ Redis 客户端由 `internal/service.NewRedis` **唯一**打开，缓存、消�
    不得在运行期重新推导。生成项目默认把身份写在 `data/node-id`，容器部署必须把该路径放到每实例独立的
    持久卷，否则容器重建后身份会变；生产多副本建议显式设置 `node.id`。`node.require_persistent=true`
    时无法持久化会拒绝启动。节点 ID 不是凭据，不得用于鉴权或信任判断。完整判定见
-   [`docs/node-identity.md`](docs/node-identity.md)。
+   [`docs/使用指南/节点身份.md`](docs/使用指南/节点身份.md)。
    **定时任务（强制）**：进程只创建一个 cron 调度器，流程扫描与业务任务共用；多副本必须共用同一个
    `cron.namespace`，不同应用或环境共用同一套 Redis 时必须使用不同的值，否则 `workflow-scan` 的
    分布式锁会跨部署互斥、只有一个部署真正扫描。共享调度器不得配置 `Store`。完整规则见
-   [`docs/cron.md`](docs/cron.md)。
+   [`docs/使用指南/定时任务调度.md`](docs/使用指南/定时任务调度.md)。
 7. **Redis / Pub/Sub / asynq 分区**：实时扇出用 Pub/Sub；共享状态、去重、在线、游标、计数、锁、
    限流用直接 Redis 命令（键必须带 TTL 且可重建，多键原子用 Lua）；失败补发、离线通知、重活用
    asynq，周期调度用 cron。禁止把 asynq 当广播总线、把 Pub/Sub 当可靠队列；事件在事务提交后发布，
    严格不丢时由业务加 outbox。完整判定见
-   [`docs/redis-asynq.md`](docs/redis-asynq.md)。
+   [`docs/使用指南/缓存数据库与异步队列.md`](docs/使用指南/缓存数据库与异步队列.md)。
 8. **GORM 缓存安全分级（强制）**：`yd_auth_users` 永不缓存（口令散列、`sec_key` 密文与状态必须读库，
    否则禁用/轮换不能立即生效）；`yd_auth_user_tenants` / `yd_auth_roles` / `yd_auth_role_permissions` /
    `yd_auth_tenants` 进入 `cache.gorm.sensitive_tables`（独立命名空间 + 5s TTL + 提交后失效）。
@@ -208,7 +208,7 @@ Redis 客户端由 `internal/service.NewRedis` **唯一**打开，缓存、消�
 ## 6.2 通用附件（强制）
 
 附件能力的唯一入口是框架域包 `{{ .YdModule }}/attachments`，消息中心只是第一个消费方；
-使用说明见 [`docs/attachments.md`](docs/attachments.md)；本项目还生成 [`docs/README.md`](docs/README.md)
+使用说明见 [`docs/使用指南/通用附件.md`](docs/使用指南/通用附件.md)；本项目还生成 [`docs/文档总览.md`](docs/文档总览.md)
 作为全部关联指南的索引。任何新功能都不得自建上传表、
 存储键或下载路径。
 
@@ -247,7 +247,7 @@ Redis 客户端由 `internal/service.NewRedis` **唯一**打开，缓存、消�
 - 启停与调优只改 `configs/config.yaml` 的 `waf.*`；`waf.enabled` 缺键按 `true` 处理，显式 `false` 才旁路。
 - `waf.request_body_limit` 超限返回 413；已删除的 `request_body_in_memory_limit` 不再参与校验。
 - **不加载 `@coraza.conf-recommended`**：它引用新引擎未实现的 `REQBODY_PROCESSOR_ERROR` 宏，默认值由引擎选项覆盖。
-- **规则 ID `900001-900010` 为保留段**；新增规则前先读 `docs/waf.md`，不要与 CRS 或 tune 冲突。
+- **规则 ID `900001-900010` 为保留段**；新增规则前先读 `docs/使用指南/应用防火墙.md`，不要与 CRS 或 tune 冲突。
 - 任何 WAF 变更必须跑 `go test ./internal/waf`；上线前先用 `mode: detection` 观察误报。
 - `yd sync` 只增不删：把 `.yd.json` 的 `waf` 改成 `false` 不会移除既有 `internal/waf`，需要手工删除。
 {{- end }}
@@ -356,7 +356,7 @@ yd gen module|crud   # 低代码生成（DB Schema 或 Go Struct）
   `application.UseObserved(descriptor, mw)` 装配，描述符集中登记在 `internal/middleware/observability.go`；
   自定义中间件可复用 `middleware.MetricsDescriptor("name")` 的 custom 回退，并用
   `Entry.Incr/Add/SetGauge` 发布业务计数。状态为 `registered → active → stopped`，关闭后计数保留；
-  请求路径只用原子操作，panic 只由最内层观察者计数并重抛。详见框架 `docs/middleware-metrics.md`。
+  请求路径只用原子操作，panic 只由最内层观察者计数并重抛。详见框架 `docs/使用指南/中间件运行时指标.md`。
 - htmx 4 只交换匿名 SSE 消息：`Broker.PublishHTML` 发送无名 `data:` 消息，命名事件仅用于旁路通知；
   OpenAPI 查看器脚本必须是同源外链，内联脚本会被 CSP 拦截并让 `/mgr/docs` 空白。
 - 重连交给 hx-sse / hx-ws 的指数退避（SSE 自动回传 `Last-Event-ID`，WS 断线期间排队并在重开后 flush）；

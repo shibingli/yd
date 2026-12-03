@@ -321,7 +321,7 @@ func TestGovernanceStatesNewConstraints(t *testing.T) {
 			"无 CGO",     // 纯 Go 默认形态 | the CGO-free default build
 			"领域字符串常量化",  // 状态/动作等枚举不得裸写 | domain enums must be constants
 		},
-		"docs/developer_guidelines.md": {
+		"docs/开发规范/前后端协同约束.md": {
 			"YD_",
 			"Co-Authored-By: Eric Shi <shibingli@sina.com>",
 			"ydx/log",

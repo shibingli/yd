@@ -116,7 +116,7 @@
 - [ ] **中间件可观测**：所有中间件经 `application.UseObserved(descriptor, mw)` 装配，名称/i18n 键/作用域
       登记在 `internal/middleware/observability.go`；状态为 `registered → active → stopped`，关闭后计数保留；
       请求指标只用原子操作，panic 只由最内层观察者计数并重抛；管理概览只经一条 `/mgr/ws/metrics` 每 5 秒接收
-      系统资源与中间件两块片段，不得再写 HTTP 轮询或重同步。详见框架 `docs/middleware-metrics.md`。
+      系统资源与中间件两块片段，不得再写 HTTP 轮询或重同步。详见框架 `docs/使用指南/中间件运行时指标.md`。
 - [ ] **站内消息中心**：所有查询以 `tenant_id` 为第一条件；普通用户只能编辑/撤回自己的消息，
       系统公告与置顶分别要求 `message:system` / `message:manage`；撤回是软墓碑（正文保留供审计，非管理员不可见），
       置顶只作用于系统来源消息并支持起止窗口；类型/分组/标签的写操作只允许 `message-type:manage`；
@@ -129,7 +129,7 @@
       节点 ID 只用于消息 id、Redis 键与指标标签，**不是凭据**，不得用于鉴权或信任判断。
 - [ ] **定时任务命名空间**：进程只创建一个 cron 调度器，流程扫描与业务任务共用；同一部署的所有副本必须
       共用同一个 `cron.namespace`，不同应用或环境共用同一套 Redis 时必须使用不同的值，否则
-      `workflow-scan` 的分布式锁会跨部署互斥；共享调度器不得配置 `Store`。详见框架 `docs/cron.md`。
+      `workflow-scan` 的分布式锁会跨部署互斥；共享调度器不得配置 `Store`。详见框架 `docs/使用指南/定时任务调度.md`。
 - [ ] **GORM 缓存安全分级**：`yd_auth_users` 永不缓存；成员/角色/权限/租户进
       `cache.gorm.sensitive_tables`；高安全/涉密路由在鉴权前挂 `middleware.CacheBypass`；
       显式事务用 `cache.WithDeferredInvalidation` + 提交后 `SetInvalidator` 失效。
@@ -207,7 +207,7 @@
 - `waf.request_body_limit` 超限返回 413；`request_body_in_memory_limit` 已删除并忽略。
 - **不加载 `@coraza.conf-recommended`**：它引用新引擎未实现的 `REQBODY_PROCESSOR_ERROR` 宏。
 - 规则 ID `900001-900010` 为保留段；任何 WAF 变更后跑 `go test ./internal/waf`。
-- 完整说明见 `docs/waf.md`。
+- 完整说明见 `docs/使用指南/应用防火墙.md`。
 {{- end }}
 
 ## 6. 数据关系与完整性（强制）

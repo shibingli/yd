@@ -123,9 +123,9 @@ var domainOptionValue = regexpx.MustCompile(`"Value"\s+"([a-z][a-z_-]*)"`)
 var domainJSComparison = regexpx.MustCompile(`(?:===|!==|==|!=)\s*["']([a-z][a-z_-]*)["']|\bcase\s+["']([a-z][a-z_-]*)["']|\.indexOf\(["']([a-z][a-z_-]*)["']`)
 
 // TestDomainStringsStayConstant enforces the domain-enum rule documented in CLAUDE.md §4.12 and
-// docs/developer_guidelines.md: machine values live in typed constants, and code, templates and
+// docs/开发规范/前后端协同约束.md: machine values live in typed constants, and code, templates and
 // scripts reference those constants instead of repeating the literal. |
-// TestDomainStringsStayConstant 执行 CLAUDE.md §4.12 与 docs/developer_guidelines.md 规定的领域枚举规则：
+// TestDomainStringsStayConstant 执行 CLAUDE.md §4.12 与 docs/开发规范/前后端协同约束.md 规定的领域枚举规则：
 // 机器值只存在于类型化常量中，代码、模板与脚本引用常量，而不是重复字面量。
 func TestDomainStringsStayConstant(t *testing.T) {
 	root := repoRoot(t)

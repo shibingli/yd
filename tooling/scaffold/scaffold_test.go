@@ -8,6 +8,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io"
+	"io/fs"
 	"mime/multipart"
 	"net"
 	"net/http"
@@ -68,29 +69,29 @@ var requiredFiles = []string{
 	"configs/config.local.yaml.template",
 	"configs/config.yaml",
 	"data/.gitkeep",
-	"docs/README.md",
-	"docs/attachments.md",
-	"docs/cache.md",
-	"docs/captcha.md",
-	"docs/cron.md",
-	"docs/developer_guidelines.md",
-	"docs/dictionary.md",
-	"docs/frontend-components.md",
-	"docs/frontend-ui.md",
-	"docs/gorm-dialects.md",
-	"docs/icon-usage.md",
-	"docs/message-center.md",
-	"docs/middleware-metrics.md",
-	"docs/node-identity.md",
-	"docs/realtime-transports.md",
-	"docs/redis-asynq.md",
-	"docs/render-performance.md",
-	"docs/render-usage.md",
-	"docs/runtime-gc.md",
-	"docs/verification.md",
-	"docs/waf.md",
-	"docs/workflow.md",
-	"docs/yd-usage.md",
+	"docs/使用指南/中间件运行时指标.md",
+	"docs/使用指南/二级缓存.md",
+	"docs/使用指南/定时任务调度.md",
+	"docs/使用指南/实时传输.md",
+	"docs/使用指南/应用防火墙.md",
+	"docs/使用指南/数据字典.md",
+	"docs/使用指南/数据库方言.md",
+	"docs/使用指南/框架使用手册.md",
+	"docs/使用指南/模板引擎使用指南.md",
+	"docs/使用指南/流程引擎.md",
+	"docs/使用指南/站内消息中心.md",
+	"docs/使用指南/缓存数据库与异步队列.md",
+	"docs/使用指南/节点身份.md",
+	"docs/使用指南/运行时垃圾回收.md",
+	"docs/使用指南/通用附件.md",
+	"docs/使用指南/验证码.md",
+	"docs/开发规范/前后端协同约束.md",
+	"docs/开发规范/前端界面开发指南.md",
+	"docs/开发规范/前端组件库指南.md",
+	"docs/开发规范/图标资源规范.md",
+	"docs/技术方案/模板引擎设计与性能分析.md",
+	"docs/文档总览.md",
+	"docs/测试与验收/验收记录.md",
 	"go.mod",
 	"internal/controller/attachment_controller.go",
 	"internal/controller/auth_controller.go",
@@ -293,7 +294,7 @@ var requiredFiles = []string{
 // 外加四处**有意偏离**：
 //   - 基线未忽略 `.yd/`，而 `yd tools install` 会把 betteralign、ko 等外部工具二进制装进
 //     项目内的 `.yd/tools/`，不忽略就会出现在 `git status` 里，甚至被误提交；
-//     该偏离已记入 docs/superpowers/plans/2026-10-17-yd-tool-installation.md 的差异说明。
+//     该偏离已记入 docs/过程记录/实施计划/2026-10-17-外部工具探测与安装.md 的差异说明。
 //   - 基线未忽略本地库文件，而 `yd new --db sqlite` 的示例 DSN 默认把库落在 `data/`，
 //     WAL 模式还会生成 `-wal` / `-shm` 边车文件；它们属于本机运行数据，绝不入库。
 //   - 基线未忽略运行期上传目录（消息附件），它们同样是本机运行数据。
@@ -1687,27 +1688,29 @@ func TestInteractiveTTYReadsAnswers(t *testing.T) {
 // TestGeneratedGovernanceDocsStateConstraints asserts the generated governance docs cover the hard constraints.
 // TestGeneratedDocsCoverFrameworkGuides keeps the bundle complete when a new guide is added:
 // every public guide except the framework release manual and the read-only requirement baseline
-// must appear in requiredFiles (developer_guidelines.md is generated separately but still listed). |
+// must appear in requiredFiles (the collaboration contract is generated separately but still listed). |
 // TestGeneratedDocsCoverFrameworkGuides 在新增指南时保持文档包完整：除框架发布手册与只读需求基线外，
-// 每份公开指南都必须出现在 requiredFiles 中（developer_guidelines.md 由独立模板生成，但也在清单内）。
+// 每份公开指南都必须出现在 requiredFiles 中（前后端协同约束由独立模板生成，但也在清单内）。
 func TestGeneratedDocsCoverFrameworkGuides(t *testing.T) {
-	entries, err := frameworkdocs.FS.ReadDir(".")
-	if err != nil {
-		t.Fatalf("read embedded docs: %v", err)
-	}
 	excluded := map[string]bool{
-		"releasing.md": true,
-		"需求设计说明书.md":   true,
+		"配置与发布管理/发布管理手册.md": true,
+		"需求管理/需求设计说明书.md":   true,
 	}
-	for _, entry := range entries {
-		nameInDocs := entry.Name()
+	err := fs.WalkDir(frameworkdocs.FS, ".", func(nameInDocs string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
 		if entry.IsDir() || !strings.HasSuffix(nameInDocs, ".md") || excluded[nameInDocs] {
-			continue
+			return nil
 		}
 		rel := "docs/" + nameInDocs
 		if !slices.Contains(requiredFiles, rel) {
 			t.Errorf("framework guide %s is not shipped to generated projects", rel)
 		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("read embedded docs: %v", err)
 	}
 }
 
@@ -1719,7 +1722,7 @@ func TestGeneratedDocsMatchFrameworkSources(t *testing.T) {
 	pr, _ := generateMem(t, scaffold.DefaultOptions("docs-app"))
 	for _, rel := range requiredFiles {
 		if !strings.HasPrefix(rel, "docs/") || !strings.HasSuffix(rel, ".md") ||
-			rel == "docs/README.md" || rel == "docs/developer_guidelines.md" {
+			rel == "docs/文档总览.md" || rel == "docs/开发规范/前后端协同约束.md" {
 			continue
 		}
 		want, err := frameworkdocs.FS.ReadFile(strings.TrimPrefix(rel, "docs/"))
@@ -1730,13 +1733,20 @@ func TestGeneratedDocsMatchFrameworkSources(t *testing.T) {
 			t.Errorf("generated %s drifted from the framework source", rel)
 		}
 	}
-	if got := pr.read("docs/realtime-transports.md"); !strings.Contains(got, `{{ asset "/static/js/yd-realtime.js" }}`) {
+	if got := pr.read("docs/使用指南/实时传输.md"); !strings.Contains(got, `{{ asset "/static/js/yd-realtime.js" }}`) {
 		t.Error("generated doc lost the runtime template example")
 	}
-	index := pr.read("docs/README.md")
-	for _, want := range []string{"attachments.md", "message-center.md", "cache.md", "redis-asynq.md"} {
+	index := pr.read("docs/文档总览.md")
+	for _, want := range []string{
+		"## 开发规范",
+		"## 使用指南",
+		"使用指南/通用附件.md",
+		"使用指南/站内消息中心.md",
+		"使用指南/二级缓存.md",
+		"使用指南/缓存数据库与异步队列.md",
+	} {
 		if !strings.Contains(index, want) {
-			t.Errorf("docs/README.md is missing %q", want)
+			t.Errorf("docs/文档总览.md is missing %q", want)
 		}
 	}
 }
@@ -1773,9 +1783,9 @@ func TestGeneratedGovernanceDocsStateConstraints(t *testing.T) {
 		"auth.LoginEncryptedHeader",
 		"SeedPasswordNotice",
 		"web/i18n",
-		"docs/attachments.md",
-		"docs/node-identity.md",
-		"docs/redis-asynq.md",
+		"docs/使用指南/通用附件.md",
+		"docs/使用指南/节点身份.md",
+		"docs/使用指南/缓存数据库与异步队列.md",
 	} {
 		if !strings.Contains(claude, want) {
 			t.Errorf("CLAUDE.md 缺少 %q", want)
@@ -1803,7 +1813,7 @@ func TestGeneratedGovernanceDocsStateConstraints(t *testing.T) {
 		}
 	}
 
-	guide := pr.read("docs/developer_guidelines.md")
+	guide := pr.read("docs/开发规范/前后端协同约束.md")
 	for _, want := range []string{
 		"hx-", "layouts/", "partials/", "pages/", "assets.lock.json", "YD_", "HX-Request",
 		// 鉴权与多租户一节：链路顺序、越权即 404、能力守卫与国密载荷都在协同约束里。
@@ -1821,7 +1831,7 @@ func TestGeneratedGovernanceDocsStateConstraints(t *testing.T) {
 		"§9.2",
 	} {
 		if !strings.Contains(guide, want) {
-			t.Errorf("docs/developer_guidelines.md 缺少 %q", want)
+			t.Errorf("docs/开发规范/前后端协同约束.md 缺少 %q", want)
 		}
 	}
 }
@@ -4171,10 +4181,10 @@ var httpMethodKeys = map[string]bool{
 }
 
 // assertAnnotatedOperations 校验每个业务操作都带着注解块产出的摘要与标签：只要有一个操作退回路由树兜底的裸操作，
-// 就说明该处理器的注解块缺失或没被解析，docs/developer_guidelines.md §9.2 的覆盖率要求即被破坏。
+// 就说明该处理器的注解块缺失或没被解析，docs/开发规范/前后端协同约束.md §9.2 的覆盖率要求即被破坏。
 // assertAnnotatedOperations checks that every business operation carries the summary and tags produced by its annotation
 // block: as soon as one operation falls back to the bare route-tree operation, that handler's annotation block is either
-// missing or unparsed and the coverage rule of docs/developer_guidelines.md §9.2 is broken.
+// missing or unparsed and the coverage rule of docs/开发规范/前后端协同约束.md §9.2 is broken.
 //
 // 唯一的例外是框架自带的静态挂载点：它不是业务端点，也不该由生成的项目写注解。
 // The only exception is the framework's own static mount: it is no business endpoint and the generated project is not
@@ -6707,8 +6717,8 @@ func TestGeneratedMiddlewareMetricsIncludesWAF(t *testing.T) {
 // TestGeneratedDocsIncludeWAF 发布指南与项目级约束。
 func TestGeneratedDocsIncludeWAF(t *testing.T) {
 	pr, _ := generateMem(t, scaffold.DefaultOptions("waf-docs"))
-	if !strings.Contains(pr.read("docs/waf.md"), "waf.enabled") {
-		t.Error("docs/waf.md is not published with the project | docs/waf.md 未随项目发布")
+	if !strings.Contains(pr.read("docs/使用指南/应用防火墙.md"), "waf.enabled") {
+		t.Error("docs/使用指南/应用防火墙.md is not published with the project | docs/使用指南/应用防火墙.md 未随项目发布")
 	}
 	for _, path := range []string{"README.md", "CLAUDE.md", "AGENTS.md"} {
 		if !strings.Contains(pr.read(path), "## WAF") {

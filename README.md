@@ -76,7 +76,7 @@ YD 把「Go 单体后端 + Htmx 片段前端」做成一套可直接交付的全
 
 #### WAF 与正则复测（升级验证，2026-10-31）
 
-WAF 引擎已迁移到 `github.com/shibingli/ydx/waf v0.1.14`（自研 SecLang，不再内嵌 Coraza），规则数据为 OWASP CRS v4.30.0；保留 `libinjection-go`（`@detectSQLi`）与 `wazero`（WASM 插件），已移除 Coraza v3、goccy、gjson 等旧传递依赖。完整验证见 [docs/verification.md §3.21](docs/verification.md)。
+WAF 引擎已迁移到 `github.com/shibingli/ydx/waf v0.1.14`（自研 SecLang，不再内嵌 Coraza），规则数据为 OWASP CRS v4.30.0；保留 `libinjection-go`（`@detectSQLi`）与 `wazero`（WASM 插件），已移除 Coraza v3、goccy、gjson 等旧传递依赖。完整验证见 [docs/测试与验收/验收记录.md §3.21](docs/测试与验收/验收记录.md)。
 
 主机：Intel Core i9-10980HK（8 核 / 16 线程），Windows 11，Go 1.27.3；`-benchtime=300ms -count=3` 中位数。WAF 使用完整 OWASP CRS 4.29.0 严格模式（ydx 703 条规则 / Coraza 660 条），两个引擎各走自己的 `net/http` 中间件；检测一致性 56/59，3 项差异均为已知 Windows `normalizePath` 漏报，mismatch 0。
 
@@ -135,7 +135,7 @@ regexpx v0.1.13 复测（同机、`-benchtime=300ms -count=3` 中位数）：
 
 组件真源是 `web/templates/components/**`、`web/static/css/ui.css` 与 `web/static/js/yd-ui.js`；
 `yd new` 会把组件模板与样式逐字节复制进每个生成项目，脚本经框架合并静态树提供，门户 `/ui-kit`
-一页展示全部组件。参数、数据契约与示例见 [组件全景与图表用法](docs/frontend-components.md)。
+一页展示全部组件。参数、数据契约与示例见 [前端组件库指南](docs/开发规范/前端组件库指南.md)。
 
 | 分类 | 组件 |
 |---|---|
@@ -176,7 +176,7 @@ yd ko --local=false --repo registry.example.com/myapp --tags v1.0.0 --push
 yd service install   # Windows SCM / systemd / launchd
 ```
 
-配置优先级：命令行参数 > 环境变量（`YD_` 前缀，含 `.env`）> 配置文件（YAML/TOML/JSON）> 框架默认值。Htmx 4、Tailwind CSS v4 与 Alpine.js 3 默认集成，不需要选择；全部安全 Htmx 4 扩展默认加载，`--htmx-ext` 只追加需显式选择的策略层。完整命令与配置见 [yd 使用手册](docs/yd-usage.md)。
+配置优先级：命令行参数 > 环境变量（`YD_` 前缀，含 `.env`）> 配置文件（YAML/TOML/JSON）> 框架默认值。Htmx 4、Tailwind CSS v4 与 Alpine.js 3 默认集成，不需要选择；全部安全 Htmx 4 扩展默认加载，`--htmx-ext` 只追加需显式选择的策略层。完整命令与配置见 [yd 使用手册](docs/使用指南/框架使用手册.md)。
 
 ### 架构一览
 
@@ -216,10 +216,11 @@ web/           内嵌 templates（含 components/ UI 组件库）/ static / lang
 
 ### 文档
 
-- [yd 使用手册](docs/yd-usage.md)
-- [前端 UI 组件层与使用手册](docs/frontend-ui.md) · [组件全景与图表用法](docs/frontend-components.md)
-- [二级缓存](docs/cache.md) · [GORM 方言](docs/gorm-dialects.md) · [实时传输](docs/realtime-transports.md) · [节点身份](docs/node-identity.md) · [运行时 GC](docs/runtime-gc.md)
-- [Redis/asynq 分区](docs/redis-asynq.md) · [定时任务](docs/cron.md) · [消息中心](docs/message-center.md) · [通用附件](docs/attachments.md) · [数据字典](docs/dictionary.md) · [中间件指标](docs/middleware-metrics.md) · [发布与二进制](docs/releasing.md) · [验收记录](docs/verification.md)
+- [文档总览](docs/文档总览.md)
+- [yd 使用手册](docs/使用指南/框架使用手册.md)
+- [前端界面开发指南](docs/开发规范/前端界面开发指南.md) · [前端组件库指南](docs/开发规范/前端组件库指南.md)
+- [二级缓存](docs/使用指南/二级缓存.md) · [GORM 方言](docs/使用指南/数据库方言.md) · [实时传输](docs/使用指南/实时传输.md) · [节点身份](docs/使用指南/节点身份.md) · [运行时 GC](docs/使用指南/运行时垃圾回收.md)
+- [Redis/asynq 分区](docs/使用指南/缓存数据库与异步队列.md) · [定时任务](docs/使用指南/定时任务调度.md) · [消息中心](docs/使用指南/站内消息中心.md) · [通用附件](docs/使用指南/通用附件.md) · [数据字典](docs/使用指南/数据字典.md) · [中间件指标](docs/使用指南/中间件运行时指标.md) · [发布与二进制](docs/配置与发布管理/发布管理手册.md) · [验收记录](docs/测试与验收/验收记录.md)
 - [ydx 组件与基准](https://github.com/shibingli/ydx)
 
 ### 开源致谢
@@ -323,7 +324,7 @@ Reference host: AMD Ryzen AI MAX+ 395 (16 cores / 32 threads, 30 GiB, Ubuntu 26.
 
 #### WAF and regex re-validation (upgrade verification, 2026-10-31)
 
-The WAF engine is now `github.com/shibingli/ydx/waf v0.1.14` (self-built SecLang, no embedded Coraza) with OWASP CRS v4.30.0 rules. `libinjection-go` (`@detectSQLi`) and `wazero` (WASM plugins) are retained; Coraza v3, goccy, gjson and the rest of the old tree are gone. Full evidence: [docs/verification.md §3.21](docs/verification.md).
+The WAF engine is now `github.com/shibingli/ydx/waf v0.1.14` (self-built SecLang, no embedded Coraza) with OWASP CRS v4.30.0 rules. `libinjection-go` (`@detectSQLi`) and `wazero` (WASM plugins) are retained; Coraza v3, goccy, gjson and the rest of the old tree are gone. Full evidence: [docs/测试与验收/验收记录.md §3.21](docs/测试与验收/验收记录.md).
 
 Host: Intel Core i9-10980HK (8C/16T), Windows 11, Go 1.27.3; medians of `-benchtime=300ms -count=3`. Full OWASP CRS 4.29.0 in strict mode (ydx 703 rules / Coraza 660), each through its own `net/http` middleware; detection agreement 56/59, with the 3 differences being known Windows `normalizePath` misses and 0 mismatches.
 
@@ -389,7 +390,7 @@ The single source of truth is `web/templates/components/**`, `web/static/css/ui.
 `web/static/js/yd-ui.js`. `yd new` copies the templates and stylesheet byte-for-byte into every
 generated project, the scripts come from the framework's merged static tree, and the portal's
 `/ui-kit` page shows every control on one screen. Parameters, data contracts and examples live in
-the [component catalogue & chart guide](docs/frontend-components.md).
+the [component library guide](docs/开发规范/前端组件库指南.md).
 
 | Category | Components |
 |---|---|
@@ -430,7 +431,7 @@ yd ko --local=false --repo registry.example.com/myapp --tags v1.0.0 --push
 yd service install   # Windows SCM / systemd / launchd
 ```
 
-Configuration precedence: command-line flags > environment variables (`YD_` prefix, including `.env`) > config files (YAML/TOML/JSON) > framework defaults. Htmx 4, Tailwind CSS v4 and Alpine.js 3 are always integrated and need no choice; every safe Htmx 4 extension is loaded by default, and `--htmx-ext` only adds the opt-in policy layers. See the [user manual](docs/yd-usage.md) for the full command and configuration reference.
+Configuration precedence: command-line flags > environment variables (`YD_` prefix, including `.env`) > config files (YAML/TOML/JSON) > framework defaults. Htmx 4, Tailwind CSS v4 and Alpine.js 3 are always integrated and need no choice; every safe Htmx 4 extension is loaded by default, and `--htmx-ext` only adds the opt-in policy layers. See the [user manual](docs/使用指南/框架使用手册.md) for the full command and configuration reference.
 
 ### Architecture
 
@@ -472,10 +473,11 @@ web/           embedded templates (with the components/ UI kit) / static / langu
 
 ### Documentation
 
-- [User manual](docs/yd-usage.md)
-- [Frontend UI kit & usage manual](docs/frontend-ui.md) · [Component catalogue & charts](docs/frontend-components.md)
-- [Two-level cache](docs/cache.md) · [GORM dialects](docs/gorm-dialects.md) · [Real-time transports](docs/realtime-transports.md) · [Node identity](docs/node-identity.md) · [Runtime GC](docs/runtime-gc.md)
-- [Redis/asynq](docs/redis-asynq.md) · [Scheduled jobs](docs/cron.md) · [Message center](docs/message-center.md) · [Workflow engine](docs/workflow.md) · [Generic attachments](docs/attachments.md) · [Data dictionaries](docs/dictionary.md) · [Middleware metrics](docs/middleware-metrics.md) · [Release & binaries](docs/releasing.md) · [Verification](docs/verification.md)
+- [Documentation index](docs/文档总览.md)
+- [User manual](docs/使用指南/框架使用手册.md)
+- [Frontend UI development guide](docs/开发规范/前端界面开发指南.md) · [Component library guide](docs/开发规范/前端组件库指南.md)
+- [Two-level cache](docs/使用指南/二级缓存.md) · [GORM dialects](docs/使用指南/数据库方言.md) · [Real-time transports](docs/使用指南/实时传输.md) · [Node identity](docs/使用指南/节点身份.md) · [Runtime GC](docs/使用指南/运行时垃圾回收.md)
+- [Redis/asynq](docs/使用指南/缓存数据库与异步队列.md) · [Scheduled jobs](docs/使用指南/定时任务调度.md) · [Message center](docs/使用指南/站内消息中心.md) · [Workflow engine](docs/使用指南/流程引擎.md) · [Generic attachments](docs/使用指南/通用附件.md) · [Data dictionaries](docs/使用指南/数据字典.md) · [Middleware metrics](docs/使用指南/中间件运行时指标.md) · [Release & binaries](docs/配置与发布管理/发布管理手册.md) · [Verification](docs/测试与验收/验收记录.md)
 - [ydx components & benchmarks](https://github.com/shibingli/ydx)
 
 ### Acknowledgements
